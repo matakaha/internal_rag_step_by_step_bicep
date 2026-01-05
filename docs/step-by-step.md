@@ -340,7 +340,7 @@ az network private-endpoint list \
 ### 3. Managed Identityのロール割り当て
 
 ```bash
-# Container AppのManaaged Identity
+# Container AppのManaged Identity
 APP_IDENTITY=$(az containerapp show \
   --resource-group $RESOURCE_GROUP \
   --name $APP_NAME \
