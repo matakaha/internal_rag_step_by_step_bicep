@@ -4,6 +4,10 @@
 
 # Bicep
 *.bicepparam
+*.json  # Exclude generated ARM templates (except specific config files)
+!parameters.json
+!package.json
+!tsconfig.json
 
 # Temporary files
 *.tmp
