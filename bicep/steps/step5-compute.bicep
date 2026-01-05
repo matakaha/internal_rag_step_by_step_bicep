@@ -12,9 +12,6 @@ param environmentName string = 'dev'
 @description('プロジェクト名')
 param projectName string = 'ragclosed'
 
-@description('VNetのリソースID')
-param vnetId string
-
 @description('デフォルトサブネットのリソースID')
 param defaultSubnetId string
 

@@ -214,7 +214,6 @@ az deployment group create \
     vnetId=$VNET_ID \
     privateEndpointSubnetId=$PE_SUBNET_ID \
     storageAccountId=$STORAGE_ID \
-    storageAccountName=$STORAGE_NAME \
     openAiAccountId=$OPENAI_ID
 ```
 
@@ -259,7 +258,6 @@ az deployment group create \
     location=$LOCATION \
     environmentName=$ENVIRONMENT \
     projectName=$PROJECT_NAME \
-    vnetId=$VNET_ID \
     defaultSubnetId=$DEFAULT_SUBNET_ID \
     openAiAccountName=$OPENAI_NAME \
     searchServiceName=$SEARCH_NAME \

@@ -103,7 +103,6 @@ module search '../steps/step4-search.bicep' = {
     vnetId: network.outputs.vnetId
     privateEndpointSubnetId: network.outputs.privateEndpointSubnetId
     storageAccountId: storage.outputs.storageAccountId
-    storageAccountName: storage.outputs.storageAccountName
     openAiAccountId: foundry.outputs.openAiAccountId
   }
   dependsOn: [
@@ -120,7 +119,6 @@ module compute '../steps/step5-compute.bicep' = {
     location: location
     environmentName: environmentName
     projectName: projectName
-    vnetId: network.outputs.vnetId
     defaultSubnetId: network.outputs.defaultSubnetId
     openAiAccountName: foundry.outputs.openAiAccountName
     searchServiceName: search.outputs.searchServiceName

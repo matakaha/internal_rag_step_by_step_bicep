@@ -21,8 +21,7 @@ param privateEndpointSubnetId string
 @description('Storage AccountのリソースID')
 param storageAccountId string
 
-@description('Storage Account名')
-param storageAccountName string
+
 
 @description('OpenAI AccountのリソースID')
 param openAiAccountId string
