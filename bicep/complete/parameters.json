@@ -1,0 +1,39 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "resourceGroupName": {
+      "value": "rg-rag-closed-dev"
+    },
+    "location": {
+      "value": "japaneast"
+    },
+    "environmentName": {
+      "value": "dev"
+    },
+    "projectName": {
+      "value": "ragclosed"
+    },
+    "vnetAddressPrefix": {
+      "value": "10.0.0.0/16"
+    },
+    "defaultSubnetPrefix": {
+      "value": "10.0.0.0/24"
+    },
+    "privateEndpointSubnetPrefix": {
+      "value": "10.0.1.0/24"
+    },
+    "openAiModelName": {
+      "value": "gpt-4o"
+    },
+    "openAiModelVersion": {
+      "value": "2024-08-06"
+    },
+    "vmAdminUsername": {
+      "value": "azureuser"
+    },
+    "vmAdminPassword": {
+      "value": "ChangeMe123!@#"
+    }
+  }
+}

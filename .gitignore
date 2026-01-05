@@ -1,0 +1,33 @@
+# Azure
+*.parameters.dev.json
+*.parameters.local.json
+
+# Bicep
+*.bicepparam
+
+# Temporary files
+*.tmp
+*.temp
+/tmp/
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Secrets
+*.key
+*.secret
+.env
+.env.local
+
+# Logs
+*.log
+logs/
+
+# Test outputs
+test-results/
+coverage/

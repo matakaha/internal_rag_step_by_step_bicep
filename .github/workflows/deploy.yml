@@ -1,0 +1,116 @@
+name: Deploy RAG Environment
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to deploy'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - stg
+          - prod
+
+permissions:
+  id-token: write  # Required for OIDC authentication
+  contents: read
+
+env:
+  AZURE_REGION: japaneast
+
+jobs:
+  deploy-infrastructure:
+    name: Deploy Infrastructure
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Set environment variables
+        run: |
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            echo "ENVIRONMENT=${{ github.event.inputs.environment }}" >> $GITHUB_ENV
+          else
+            echo "ENVIRONMENT=dev" >> $GITHUB_ENV
+          fi
+          echo "RESOURCE_GROUP=rg-rag-closed-${{ env.ENVIRONMENT }}" >> $GITHUB_ENV
+      
+      - name: Azure Login via OIDC
+        uses: azure/login@v1
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      
+      - name: Validate Bicep template
+        run: |
+          az bicep build --file bicep/complete/main.bicep
+      
+      - name: Deploy infrastructure
+        run: |
+          az deployment sub create \
+            --location ${{ env.AZURE_REGION }} \
+            --template-file bicep/complete/main.bicep \
+            --parameters \
+              resourceGroupName=${{ env.RESOURCE_GROUP }} \
+              location=${{ env.AZURE_REGION }} \
+              environmentName=${{ env.ENVIRONMENT }} \
+              projectName=ragclosed \
+              vmAdminUsername=${{ secrets.VM_ADMIN_USERNAME }} \
+              vmAdminPassword=${{ secrets.VM_ADMIN_PASSWORD }}
+      
+      - name: Get deployment outputs
+        id: outputs
+        run: |
+          OUTPUTS=$(az deployment sub show \
+            --name main \
+            --query properties.outputs \
+            --output json)
+          
+          echo "Storage Account: $(echo $OUTPUTS | jq -r '.storageAccountName.value')"
+          echo "OpenAI Endpoint: $(echo $OUTPUTS | jq -r '.openAiEndpoint.value')"
+          echo "Search Endpoint: $(echo $OUTPUTS | jq -r '.searchServiceEndpoint.value')"
+          echo "Container App FQDN: $(echo $OUTPUTS | jq -r '.containerAppFqdn.value')"
+      
+      - name: Azure Logout
+        run: az logout
+        if: always()
+
+  post-deployment-config:
+    name: Post-Deployment Configuration
+    needs: deploy-infrastructure
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Azure Login via OIDC
+        uses: azure/login@v1
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      
+      - name: Check Shared Private Link status
+        run: |
+          SEARCH_NAME="ragclosed-${{ env.ENVIRONMENT }}-search"
+          RESOURCE_GROUP="rg-rag-closed-${{ env.ENVIRONMENT }}"
+          
+          echo "Checking Shared Private Link status..."
+          az search shared-private-link-resource list \
+            --resource-group $RESOURCE_GROUP \
+            --service-name $SEARCH_NAME \
+            --output table
+          
+          echo "Please manually approve pending Shared Private Link connections in Azure Portal."
+      
+      - name: Azure Logout
+        run: az logout
+        if: always()
