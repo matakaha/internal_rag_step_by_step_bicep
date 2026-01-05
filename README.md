@@ -1,0 +1,2 @@
+# internal_rag_step_by_step_bicep
+RAGの閉域環境を構築する
