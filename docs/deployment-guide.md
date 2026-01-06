@@ -52,12 +52,11 @@ az account show --query "{Name:name, SubscriptionId:id, State:state}" --output t
 
 3. 環境変数の設定
 ```powershell
-# リソースグループ名
-$RESOURCE_GROUP = "rg-internal-rag-dev"
-# デプロイ先リージョン
-$LOCATION = "japaneast"
-# 環境名（リソース名のプレフィックスに使用）
-$ENV_NAME = "dev"
+# 環境変数の設定
+# これらの変数は全ステップで使用されます
+$ENV_NAME = "dev"  # 環境名（dev/staging/prod など）
+$RESOURCE_GROUP = "rg-internal-rag-$ENV_NAME"  # リソースグループ名
+$LOCATION = "japaneast"  # デプロイ先リージョン
 
 # リソースグループの作成
 az group create --name $RESOURCE_GROUP --location $LOCATION
@@ -68,7 +67,7 @@ az group create --name $RESOURCE_GROUP --location $LOCATION
 **学習内容**: VNet、サブネット、NSG、Private DNS Zoneの構築
 
 ```powershell
-cd bicep/step01-networking
+cd step01-networking
 
 # パラメータファイルの確認・編集
 # environmentName, location, アドレス範囲を確認
@@ -89,7 +88,7 @@ az network vnet show `
 
 **所要時間**: 約5分
 
-**詳細**: [Step 01 README](../bicep/step01-networking/README.md)
+**詳細**: [Step 01 README](../step01-networking/README.md)
 
 ### Step 02: ストレージのデプロイ
 
@@ -118,7 +117,7 @@ az storage account show `
 
 **所要時間**: 約10分
 
-**詳細**: [Step 02 README](../bicep/step02-storage/README.md)
+**詳細**: [Step 02 README](../step02-storage/README.md)
 
 ### Step 03: Microsoft Foundryのデプロイ
 
@@ -177,7 +176,7 @@ gpt-4o-mini               gpt-4o-mini                2024-07-18
 text-embedding-ada-002    text-embedding-ada-002     2
 ```
 
-**詳細**: [Step 03 README](../bicep/step03-microsoft-foundry/README.md)
+**詳細**: [Step 03 README](../step03-microsoft-foundry/README.md)
 
 ### Step 04: AI Searchのデプロイ
 
@@ -205,7 +204,7 @@ az search service show `
 
 **所要時間**: 約10分
 
-**詳細**: [Step 04 README](../bicep/step04-search/README.md)
+**詳細**: [Step 04 README](../step04-search/README.md)
 
 ### Step 05: コンピュートのデプロイ
 
@@ -253,7 +252,7 @@ az functionapp config appsettings list `
 - App Service は Node.js 20 LTS、Function App は Python 3.11 を使用します
 - App Service は **Oryx ビルドが無効化**されているため、ビルド済みアプリをデプロイしてください
 
-**詳細**: [Step 05 README](../bicep/step05-compute/README.md)
+**詳細**: [Step 05 README](../step05-compute/README.md)
 
 ### Step 06: Self-hosted Runnerのデプロイ
 
@@ -314,7 +313,7 @@ Write-Host "ssh -i $env:USERPROFILE\.ssh\id_rsa_azure_runner azureuser@$RUNNER_P
 2. GitHubリポジトリの「Settings」→「Actions」→「Runners」を開く
 3. Self-hosted Runnerが「Idle」または「Active」状態で表示されることを確認
 
-**詳細**: [Step 06 README](../bicep/step06-runner/README.md)
+**詳細**: [Step 06 README](../step06-runner/README.md)
 
 ### デプロイ完了の確認
 

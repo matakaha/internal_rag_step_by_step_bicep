@@ -56,12 +56,14 @@ az cognitiveservices account show `
   --query "{name:name, kind:kind, endpoint:properties.endpoint, publicNetworkAccess:properties.publicNetworkAccess}"
 
 # Microsoft Foundry Projectの確認
-# NOTE: 環境によっては `az cognitiveservices account project show` が未サポートの場合があります。
-# その場合は `az resource show` で `Microsoft.CognitiveServices/accounts/projects` を参照してください。
-az cognitiveservices account project show `
-   --resource-group $RESOURCE_GROUP `
-   --name "ai-internal-rag-$ENV_NAME" `
-   --project-name "aiproj-internal-rag-$ENV_NAME"
+# 推奨: az resource show を使用
+az resource show `
+  --resource-group $RESOURCE_GROUP `
+  --resource-type "Microsoft.CognitiveServices/accounts/projects" `
+  --name "ai-internal-rag-$ENV_NAME/aiproj-internal-rag-$ENV_NAME" `
+  --query "{name:name, kind:kind, location:location, provisioningState:properties.provisioningState}"
+
+# 注意: `az cognitiveservices account project show` は環境によっては未サポートの場合があります
 
 # デプロイ済みモデルの確認
 az cognitiveservices account deployment list `

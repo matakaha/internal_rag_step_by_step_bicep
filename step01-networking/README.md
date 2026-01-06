@@ -58,7 +58,7 @@ NAT Gatewayは、App Integrationサブネットからのアウトバウンド通
 
 - `privatelink.blob.core.windows.net` - Storage Account (Blob) 用
 - `privatelink.file.core.windows.net` - Storage Account (File Share) 用
-- `privatelink.api.azureml.ms` - Microsoft Foundry Hub用
+- `privatelink.api.azureml.ms` - Microsoft Foundry (AIServices)用
 - `privatelink.notebooks.azure.net` - Microsoft Foundry Notebooks用
 - `privatelink.openai.azure.com` - Azure OpenAI Service用
 - `privatelink.search.windows.net` - AI Search用

@@ -85,7 +85,7 @@ az provider show --namespace Microsoft.Network --query "registrationState"
 |---------|-------|---------|
 | vCPU | 4+ | `az vm list-usage --location japaneast` |
 | Storage Accounts | 1+ | サブスクリプション制限を確認 |
-| Microsoft Foundry Hub | 1+ | リージョン別に確認 |
+| Microsoft Foundry (AIServices) | 1+ | リージョン別に確認 |
 | AI Search | 1+ | サブスクリプション制限を確認 |
 
 ### 6. GitHub CLI (オプション)
@@ -244,7 +244,7 @@ az account set --subscription "YOUR_SUBSCRIPTION_ID"
 | NAT Gateway | ¥4,000〜 |
 | Private Endpoint (7個) | ¥7,000〜 |
 | Storage Account (LRS) | ¥3,000〜 |
-| Microsoft Foundry Hub | ¥0〜（使用量課金） |
+| Microsoft Foundry (AIServices) | ￥0～（使用量課金） |
 | Azure OpenAI | 使用量課金 |
 | AI Search (Basic) | ¥10,000〜 |
 | App Service (B1) | ¥2,000〜 |
@@ -253,7 +253,7 @@ az account set --subscription "YOUR_SUBSCRIPTION_ID"
 **合計概算**: ￥29,500～42,500/月
 
 **注**: Private Endpointは以下が作成されます:
-- 基本構成(Step 01-05): Storage Blob、Storage File、Microsoft Foundry Hub、Azure OpenAI、AI Search、App Service、Function App
+- 基本構成(Step 01-05): Storage Blob、Storage File、Microsoft Foundry (AIServices)、Azure OpenAI、AI Search、App Service、Function App
 - 追加構成(Step 06): Key Vault
 
 > **⚠️ 重要**: 実際のコストは使用量により大きく変動します。使用後は**必ずリソースを削除**してください。

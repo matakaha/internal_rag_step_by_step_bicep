@@ -8,7 +8,7 @@
 
 - **完全な閉域化**: すべてのAzureリソースをプライベートエンドポイント経由でアクセス
 - **セキュアなネットワーク構成**: VNet統合、NSG、Private DNSによる多層防御
-- **スケーラブルなアーキテクチャ**: Azure AI Foundry、Azure AI Search、App Serviceを活用
+- **スケーラブルなアーキテクチャ**: Azure Microsoft Foundry、Azure AI Search、App Serviceを活用
 - **段階的なデプロイ**: 6つのステップに分割された明確なデプロイメントプロセス
 
 ## 🏗️ アーキテクチャ
@@ -34,11 +34,11 @@
 │  │ └────────────┘     │  │  │              │ │                │
 │  │                    │  │  │ Function App │ │                │
 │  │ ┌────────────┐     │  │  │(バックエンド)│ │                │
-│  │ │AI Foundry  │     │  │  │              │ │                │
-│  │ │    PE      │     │  │  └──────────────┘ │                │
-│  │ └────────────┘     │  │         │         │                │
-│  │                    │  │         │ vNet    │                │
-│  │ ┌────────────┐     │  │         │ Integ.  │                │
+│  │ │Microsoft   │     │  │  │              │ │                │
+│  │ │Foundry     │     │  │  └──────────────┘ │                │
+│  │ │(AIServices│     │  │         │         │                │
+│  │ │   PE)      │     │  │         │ vNet    │                │
+│  │ └────────────┘     │  │         │ Integ.  │                │
 │  │ │Azure OpenAI│     │  └─────────┼─────────┘                │
 │  │ │  PE        │     │            │                          │
 │  │ └────────────┘     │            │                          │
@@ -120,8 +120,8 @@ az deployment group create \
   --parameters parameters.bicepparam
 ```
 
-#### Step 3: AI Foundry ([step03-microsoft-foundry](step03-microsoft-foundry))
-Azure AI Foundry (AIServices) とProjectをデプロイします。
+#### Step 3: Microsoft Foundry ([step03-microsoft-foundry](step03-microsoft-foundry))
+Azure Microsoft Foundry (AIServices) とProjectをデプロイします。
 
 ```bash
 cd step03-microsoft-foundry
@@ -198,7 +198,7 @@ VPN設定手順は [docs/vpn-setup-guide.md](docs/vpn-setup-guide.md) を参照�
 │   ├── main.bicep
 │   ├── parameters.bicepparam
 │   └── README.md
-├── step03-microsoft-foundry/       # AI Foundry
+├── step03-microsoft-foundry/       # Microsoft Foundry
 │   ├── main.bicep
 │   ├── parameters.bicepparam
 │   └── README.md
@@ -243,7 +243,7 @@ VPN設定手順は [docs/vpn-setup-guide.md](docs/vpn-setup-guide.md) を参照�
 
 ## 📚 参考リソース
 
-- [Azure AI Foundry ドキュメント](https://learn.microsoft.com/azure/ai-studio/)
+- [Azure Microsoft Foundry ドキュメント](https://learn.microsoft.com/azure/ai-studio/)
 - [Azure AI Search ドキュメント](https://learn.microsoft.com/azure/search/)
 - [Azure App Service ドキュメント](https://learn.microsoft.com/azure/app-service/)
 - [Azure Functions ドキュメント](https://learn.microsoft.com/azure/azure-functions/)

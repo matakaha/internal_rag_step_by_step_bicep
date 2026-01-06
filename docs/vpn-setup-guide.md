@@ -6,7 +6,7 @@
 
 - **Storage Account**: ドキュメントのアップロード、管理に必要
 - **Azure OpenAI Service**: gpt-4o-miniやEmbeddingモデルへのアクセスに必要
-- **Microsoft Foundry (Azure Machine Learning)**: モデルのデプロイ、設定に必要
+- **Microsoft Foundry (AIServices)**: モデルのデプロイ、設定に必要
 - **AI Search**: インデックスの作成、検索設定に必要
 - **App Service**: アプリケーションの設定、ログ確認に必要
 
@@ -34,7 +34,7 @@ VNet (10.0.0.0/16)
   ├─ Private Endpoint Subnet
   │   ├─ Storage Account (PE)
   │   ├─ Azure OpenAI (PE)
-  │   ├─ Microsoft Foundry Hub (PE)
+  │   ├─ Microsoft Foundry (AIServices) (PE)
   │   ├─ AI Search (PE)
   │   └─ App Service (PE)
   ├─ App Service Integration Subnet
@@ -684,13 +684,13 @@ VPN接続中にブラウザでAzure Portalにアクセスし、以下のリソ�
 - コンテナの作成、ファイルのアップロードが可能
 - **確認方法**: 「documents」コンテナを開いてファイル一覧が表示されることを確認
 
-#### Microsoft Foundry (Azure Machine Learning)
-**注意**: Microsoft Foundryポータル (https://ml.azure.com) はパブリックエンドポイント経由でアクセスするため、パブリックアクセスが無効化されている場合は接続できません。
+#### Microsoft Foundry (AI Studio)
+**注意**: Microsoft Foundry ポータル (https://ai.azure.com) はパブリックエンドポイント経由でアクセスするため、パブリックアクセスが無効化されている場合は接続できません。
 
 代わりに以下の方法でアクセスします:
-- **Azure Portal**: リソースグループ → Machine Learning ワークスペース → 概要
+- **Azure Portal**: リソースグループ → AIServices リソース → 概要
   - モデルのデプロイ状況、エンドポイント情報などを確認可能
-- **Azure CLI**: コマンドラインからワークスペース情報を取得
+- **Azure CLI**: コマンドラインからリソース情報を取得
   ```powershell
   # ワークスペース情報の取得
   az ml workspace show --name <workspace-name> --resource-group rg-internal-rag-dev
@@ -730,7 +730,7 @@ VS CodeのAzure拡張機能から各リソースにアクセスできること�
 **推奨拡張機能**:
 - Azure Storage
 - Azure App Service
-- Azure Machine Learning
+- Azure AI
 
 **確認方法**:
 1. VS Codeを起動

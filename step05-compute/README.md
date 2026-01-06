@@ -36,7 +36,7 @@
 $RESOURCE_GROUP = "rg-internal-rag-dev"
 $ENV_NAME = "dev"
 
-cd bicep/step05-compute
+cd step05-compute
 
 az deployment group create `
   --resource-group $RESOURCE_GROUP `

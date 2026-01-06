@@ -263,7 +263,7 @@ resource privateDnsZoneLinkFile 'Microsoft.Network/privateDnsZones/virtualNetwor
   }
 }
 
-// Microsoft Foundry Hub
+// Microsoft Foundry (AIServices)
 resource privateDnsZoneAIFoundry 'Microsoft.Network/privateDnsZones@2020-06-01' = {
   name: 'privatelink.api.azureml.ms'
   location: 'global'

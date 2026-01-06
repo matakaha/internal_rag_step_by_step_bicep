@@ -26,8 +26,9 @@
 │  │                    │  │  │ Function App │ │                │
 │  │ ┌────────────┐     │  │  │(バックエンド)│ │                │
 │  │ │Microsoft   │     │  │  │              │ │                │
-│  │ │Foundry Hub │     │  │  │              │ │                │
-│  │ │  Hub PE    │     │  │  └──────────────┘ │                │
+│  │ │Foundry     │     │  │  │              │ │                │
+│  │ │(AIServices│     │  │  └──────────────┘ │                │
+│  │ │   PE)      │     │  │         │         │                │
 │  │ └────────────┘     │  │         │         │                │
 │  │                    │  │         │ vNet    │                │
 │  │ ┌────────────┐     │  │         │ Integ.  │                │
@@ -115,16 +116,18 @@ External Services:
 
 ### 3. AI層（Step 03）
 
-#### Microsoft Foundry Hub
-- **目的**: AI開発プロジェクトの中央管理
+#### Microsoft Foundry resource (AIServices)
+- **目的**: AI開発プロジェクトの基盤リソース
+- **リソースタイプ**: `Microsoft.CognitiveServices/accounts` (kind=`AIServices`)
 - **機能**:
-  - モデル管理
-  - データセット管理
-  - コンピューティングリソース管理
+  - モデル管理とデプロイメント
+  - Projects の管理
+  - Azure OpenAI モデルのホスティング
   - 共有ワークスペース
 
 #### Microsoft Foundry Project
 - **目的**: 具体的なRAGアプリケーション開発
+- **リソースタイプ**: `Microsoft.CognitiveServices/accounts/projects`
 - **機能**:
   - プロンプトフロー開発
   - モデル評価
@@ -318,4 +321,4 @@ App Service / Function App (Private Endpoint経由デプロイ)
 アーキテクチャを理解したら、デプロイを開始しましょう:
 
 - [デプロイガイド](deployment-guide.md)
-- [Step 01: ネットワーク構築](../bicep/step01-networking/README.md)
+- [Step 01: ネットワーク構築](../step01-networking/README.md)
