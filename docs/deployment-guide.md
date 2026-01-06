@@ -271,22 +271,12 @@ az deployment group create `
   --parameters ./parameters.bicepparam
 
 # デプロイ結果の確認
-az vm show `
-  --resource-group $RESOURCE_GROUP `
-  --name "vm-runner-$ENV_NAME" `
-  --query "{name:name, provisioningState:provisioningState, vmSize:hardwareProfile.vmSize}"
+# VM の情報を表示
+az vm show --name vm-runner-dev --resource-group $RESOURCE_GROUP
 
-# Runner登録の確認（cloud-initログ）
-$RUNNER_PRIVATE_IP = az vm show `
-  --resource-group $RESOURCE_GROUP `
-  --name "vm-runner-$ENV_NAME" `
-  --show-details `
-  --query "privateIps" `
-  --output tsv
+# VM の状態確認
+az vm get-instance-view --name vm-runner-dev --resource-group $RESOURCE_GROUP --query instanceView.statuses
 
-Write-Host "Runner VM Private IP: $RUNNER_PRIVATE_IP"
-Write-Host "To check runner installation log (requires VPN):"
-Write-Host "ssh -i $env:USERPROFILE\.ssh\id_rsa_azure_runner azureuser@$RUNNER_PRIVATE_IP 'sudo cat /var/log/runner-install.log'"
 ```
 
 **所要時間**: 約10-15分
