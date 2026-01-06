@@ -38,14 +38,9 @@
 │  │ ┌────────────┐     │            │                          │
 │  │ │ AI Search  │     │            │                          │
 │  │ │    PE      │     │            │                          │
-│  │ └────────────┘     │  ┌─────────────────┐                 │
-│  │                    │  │  Key Vault      │                 │
-│  │ ┌────────────┐     │  │   PE            │                 │
-│  │ │ Key Vault  │─────┼──┤  (GitHub PAT)   │                 │
-│  │ │    PE      │     │  └────────┬────────┘                 │
-│  │ └────────────┘     │           │                          │
-│  └────────────────────┘           │                          │
-│            │                      │                          │
+│  │ └────────────┘     │            │                          │
+│  └────────────────────┘            │                          │
+│            │                       │                          │
 │  ┌─────────┼──────────────────────┼─────────┐                │
 │  │         │   Private DNS Zones  │         │                │
 │  │         ▼                      ▼         │                │
@@ -56,7 +51,6 @@
 │  │  privatelink.openai.azure.com             │                │
 │  │  privatelink.search.windows.net           │                │
 │  │  privatelink.azurewebsites.net            │                │
-│  │  privatelink.vaultcore.azure.net          │                │
 │  └───────────────────────────────────────────┘                │
 │                                                                │
 │  ┌─────────────────────────────────────────┐                 │
@@ -64,13 +58,12 @@
 │  │  ┌──────────────────────────────────┐   │                 │
 │  │  │ Self-hosted Runner VM           │   │                 │
 │  │  │ - GitHub Actions Runner         │   │                 │
-│  │  │ - Managed Identity              │───┼─────────────┐   │
-│  │  │ - Cloud-init Auto Setup         │   │             │   │
-│  │  └──────────────────────────────────┘   │             │   │
-│  │           ↓ Outbound                    │             │   │
-│  │      NAT Gateway (固定 Public IP)        │             │   │
-│  └─────────────────────────────────────────┘             │   │
-│                                              Key Vault ───┘   │
+│  │  │                                 │   │                 │
+│  │  │                                 │   │                 │
+│  │  └──────────────────────────────────┘   │                 │
+│  │           ↓ Outbound                    │                 │
+│  │      NAT Gateway (固定 Public IP)        │                 │
+│  └─────────────────────────────────────────┘                 │
 └──────────────────────────────────────────────────────────────┘
 
 External Services:
@@ -197,22 +190,7 @@ External Services:
 - システム割り当てマネージドIDを使用（App ServiceとFunction Appの両方）
 - キーレス認証でAzureリソースにアクセス
 
-### 6. シークレット管理層（Step 06）
-
-#### Azure Key Vault
-- **目的**: GitHub Actions用のシークレット管理
-- **SKU**: Standard
-- **セキュリティ**:
-  - パブリックネットワークアクセス無効化
-  - Private Endpoint経由のみアクセス可能
-  - アクセスポリシーベースの認証（RBAC無効）
-  - ソフト削除有効（90日間保持）
-
-#### 格納されるシークレット
-- **GitHub PAT**: Self-hosted Runnerの自動登録用
-- **Azure認証情報**: GitHub ActionsからのAzureアクセス用（オプション）
-
-### 7. CI/CD層（Step 07）
+### 6. Runner VM層（Step 06）
 
 #### Self-hosted Runner VM
 - **目的**: GitHub Actionsワークフローの実行環境
@@ -288,8 +266,6 @@ GitHub Actions (Workflow起動)
     ↓
 Self-hosted Runner VM (VNet内)
     ↓
-Key Vault (GitHub PAT、Azure認証情報取得、Private Endpoint経由)
-    ↓
 アプリケーションビルド
     ↓
 App Service / Function App (Private Endpoint経由デプロイ)
@@ -306,7 +282,6 @@ App Service / Function App (Private Endpoint経由デプロイ)
 ### 認証・認可
 - ✅ マネージドIDによるキーレス認証
 - ✅ Azure RBACによる最小権限の原則
-- ✅ Key Vaultでの秘密情報管理（必要に応じて）
 
 ### データ保護
 - ✅ 保存時の暗号化（Storage、Cosmos DB等）

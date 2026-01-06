@@ -28,9 +28,9 @@
 │  │                                                         │  │
 │  │  ┌──────────────────────────────────────────┐          │  │
 │  │  │ VM (Ubuntu 22.04)                        │          │  │
-│  │  │  - GitHub Actions Runner                │          │  │
-│  │  │  - Managed Identity                      │          │  │
-│  │  │  - Cloud-init Auto-setup                │          │  │
+│  │  │  - GitHub Actions Runner (手動登録)      │          │  │
+│  │  │  - SSH公開鍵認証                         │          │  │
+│  │  │  - NAT Gateway経由でインターネット接続   │          │  │
 │  │  └──────────────────────────────────────────┘          │  │
 │  │                        │                                │  │
 │  └────────────────────────┼────────────────────────────────┘  │
@@ -39,10 +39,6 @@
 │                    NAT Gateway ────────► Internet            │
 │                                          (GitHub API)         │
 └─────────────────────────────────────────────────────────────┘
-                           │
-                           ↓
-                    Key Vault (Private Endpoint)
-                    - github-pat secret
 ```
 
 ## 🚀 デプロイされるリソース
@@ -62,6 +58,7 @@
    - サイズ: Standard_DS2_v2 (デフォルト)
    - ディスク: 128 GB Premium SSD
    - 認証: SSH 公開鍵認証
+   - GitHub Actions Runner: デプロイ後に手動登録
 
 ## 📝 デプロイ手順
 
@@ -152,8 +149,72 @@ df -h
 # インターネット接続を確認 (NAT Gateway 経由)
 curl -s https://api.github.com/zen
 ```
+Actions Runner の登録（手動セットアップ）
 
-## 🤖 GitHub Runner の手動セットアップ（オプション）
+VM デプロイ後、GitHub Actions Self-hosted Runner を手動で登録します。
+
+### 前提条件
+
+- VM への SSH アクセス (VPN 接続または同一 VNet 内からのアクセス)
+- GitHub リポジトリの管理者権限
+
+### Runner 登録手順
+
+#### 1. GitHub で Runner 登録トークンを取得
+
+1. GitHub リポジトリにアクセス
+2. **Settings** → **Actions** → **Runners** を開く
+3. **New self-hosted runner** をクリック
+4. **Linux** を選択
+5. 表示されるコマンドをコピー（次のステップで使用）
+
+#### 2. VM に SSH 接続
+
+```powershell
+# プライベート IP アドレスを取得
+$PRIVATE_IP = az vm show --name vm-runner-dev --resource-group rg-internal-rag-dev --query privateIps -o tsv
+
+# SSH で接続 (VPN 経由またはローカルネットワーク経由)
+ssh -i $env:USERPROFILE\.ssh\id_rsa_runner azureuser@$PRIVATE_IP
+```
+
+#### 3. Runner をダウンロードして設定
+
+VM に接続後、GitHub から表示されたコマンドを実行:
+
+```bash
+# Actions Runner ディレクトリを作成
+mkdir actions-runner && cd actions-runner
+
+# Runner パッケージをダウンロード（バージョンは GitHub の指示に従う）
+curl -o actions-runner-linux-x64-2.314.1.tar.gz -L https://github.com/actions/runner/releases/download/v2.314.1/actions-runner-linux-x64-2.314.1.tar.gz
+
+# チェックサムを確認（GitHub の指示に従う）
+echo "6c726a118aba0dddbcaae70bcb9b6ae40b2e48e17e4bf53d4d49b2feb00e4b1a  actions-runner-linux-x64-2.314.1.tar.gz" | shasum -a 256 -c
+
+# パッケージを展開
+tar xzf ./actions-runner-linux-x64-2.314.1.tar.gz
+
+# Runner を設定（GitHub から表示されたトークンを使用）
+./config.sh --url https://github.com/<your-org>/<your-repo> --token <YOUR_RUNNER_TOKEN>
+```
+
+#### 4. Runner をサービスとしてインストール
+
+```bash
+# サービスとしてインストール
+sudo ./svc.sh install
+
+# サービスを開始
+sudo ./svc.sh start
+
+# サービスの状態を確認
+sudo ./svc.sh status
+```
+
+#### 5. 登録の確認
+
+GitHub リポジトリの **Settings** → **Actions** → **Runners** で、Runner が **Idle** 状態で表示されることを確認します。
 
 ### NAT Gateway 経由のインターネットアクセス
 
@@ -164,10 +225,19 @@ Runner Subnet は NAT Gateway に関連付けられており、以下のエン�
 - `https://pipelines.actions.githubusercontent.com` - Actions パイプライン
 - `https://objects-origin.githubusercontent.com` - Actions アーティファクト
 
-### VPN 経由の SSH アクセス
+### Runner の使用
 
-Runner VM はプライベート IP アドレスのみを持つため、SSH アクセスには VPN 接続が必要です。
+ワークフローファイルで以下のように指定して、Self-hosted Runner を使用します:
 
+```yaml
+jobs:
+  build:
+    runs-on: [self-hosted, linux, x64]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run a script
+        run: echo "Running on self-hosted runner!"
+```
 VPN セットアップについては、`docs/vpn-setup-guide.md` を参照してください。
 
 ## 🎓 追加の学習リソース

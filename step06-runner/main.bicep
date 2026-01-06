@@ -28,8 +28,9 @@ param sshPublicKey string
 
 @description('Tags to apply to all resources')
 param tags object = {
-  environment: environmentName
-  project: 'internal-rag'
+  Environment: environmentName
+  Project: 'Internal RAG'
+  ManagedBy: 'Bicep'
 }
 
 // Variables

@@ -125,48 +125,12 @@ Private EndpointのDNS解決のため、以下のPrivate DNS Zoneが作成され
 - `privatelink.openai.azure.com`
 - `privatelink.search.windows.net`
 - `privatelink.azurewebsites.net`
-- `privatelink.vaultcore.azure.net` (Step 06で追加)
 
 ## 事前準備タスク
 
 以下のタスクを事前に完了してください。
 
-### 1. Azure AD オブジェクト ID の取得
-
-Key Vault のアクセスポリシー設定に必要です。
-
-```powershell
-# 現在のユーザーのオブジェクトIDを取得
-az ad signed-in-user show --query id -o tsv
-```
-
-この値を `parameters.bicepparam` の `adminObjectId` パラメータに設定します。
-
-### 2. GitHub Personal Access Token (PAT) の作成
-
-Self-hosted Runner の登録に必要です。
-
-#### 作成手順
-
-1. https://github.com/settings/tokens にアクセス
-2. **"Generate new token (classic)"** をクリック
-   - **注意**: "Fine-grained tokens" ではなく "Tokens (classic)" を選択してください
-3. Token の設定:
-   - **Note**: `Azure Self-hosted Runner` など、わかりやすい名前を入力
-   - **Expiration**: 有効期限を選択(例: 90 days)
-4. 必要なスコープを選択:
-   - ✅ `repo` - リポジトリへのフルアクセス(必須)
-   - ✅ `workflow` - ワークフローの更新(必須)
-   - ✅ `admin:org` → `manage_runners:org` - 組織レベルのランナー管理(組織使用時のみ)
-5. **"Generate token"** をクリック
-6. **トークンをコピーして安全に保管**
-
-> **⚠️ 重要**: 
-> - トークンは `ghp_` で始まる形式です
-> - トークンは生成後すぐにコピーしてください。再表示できません
-> - このトークンは Step 06 で Key Vault に保存します
-
-### 3. SSH 鍵ペアの生成
+### 1. SSH 鍵ペアの生成
 
 Self-hosted Runner VM への SSH 接続用の鍵ペアを生成します。
 
@@ -186,7 +150,7 @@ Get-Content "$env:USERPROFILE\.ssh\id_rsa_azure_runner.pub"
 > **💡 ヒント**:
 > - パスフレーズは空欄でも構いませんが、セキュリティを高めるため設定を推奨します
 > - 公開鍵の内容(`ssh-rsa AAA...`で始まる文字列)をコピーしてください
-> - この公開鍵は、Step 07 (Runner VM) の `parameters.bicepparam` で使用します
+> - この公開鍵は、Step 06 (Runner VM) の `parameters.bicepparam` で使用します
 
 **公開鍵の確認**:
 
@@ -195,7 +159,7 @@ Get-Content "$env:USERPROFILE\.ssh\id_rsa_azure_runner.pub"
 Get-Content "$env:USERPROFILE\.ssh\id_rsa_azure_runner.pub"
 ```
 
-### 4. Azure サービスプリンシパルの作成(オプション)
+### 2. Azure サービスプリンシパルの作成(オプション)
 
 GitHub Actions から Azure にデプロイする場合に必要です。
 
@@ -248,14 +212,6 @@ az ad app federated-credential create `
 
 ## トラブルシューティング
 
-### GitHub PAT 作成エラー
-
-**エラー**: スコープ選択画面が表示されない
-
-**対処法**:
-1. Personal access tokens (classic) を使用しているか確認
-2. Fine-grained tokens ではなく Classic を選択
-
 ### SSH 鍵生成エラー
 
 **エラー**: `ssh-keygen: command not found`
@@ -292,8 +248,7 @@ az account set --subscription "YOUR_SUBSCRIPTION_ID"
 | Azure OpenAI | 使用量課金 |
 | AI Search (Basic) | ¥10,000〜 |
 | App Service (B1) | ¥2,000〜 |
-| Key Vault | ¥500〜 (Step 06で追加) |
-| Virtual Machine (B2s) | ¥3,000〜 (Step 07で追加) |
+| Virtual Machine (B2s) | ¥3,000〜 (Step 06で追加) |
 
 **合計概算**: ￥29,500～42,500/月
 
@@ -307,13 +262,8 @@ az account set --subscription "YOUR_SUBSCRIPTION_ID"
 
 前提条件を満たし、事前準備タスクを完了したら、次のドキュメントに進んでください:
 
-### 基本構成(Step 01-05)
 - [アーキテクチャ概要](01-architecture.md)
 - [デプロイガイド](deployment-guide.md)
-
-### 拡張構成(Step 06-07)
-- [Step 06: Key Vault のデプロイ](../bicep/step06-keyvault/README.md)
-- [Step 07: Self-hosted Runner のデプロイ](../bicep/step07-runner/README.md)
 
 ## サポート
 

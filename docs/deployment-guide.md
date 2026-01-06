@@ -255,64 +255,7 @@ az functionapp config appsettings list `
 
 **詳細**: [Step 05 README](../bicep/step05-compute/README.md)
 
-### Step 06: Key Vaultのデプロイ
-
-**学習内容**: Key Vault、Private Endpoint、シークレット管理、アクセスポリシー
-
-```powershell
-cd ../step06-keyvault
-
-# パラメータファイルの確認・編集
-# adminObjectId（自分のAzure ADオブジェクトID）を設定
-notepad parameters.bicepparam
-
-# 自分のオブジェクトIDを取得
-$MY_OBJECT_ID = az ad signed-in-user show --query id -o tsv
-Write-Host "Your Object ID: $MY_OBJECT_ID"
-
-# デプロイ（GitHub PATは後で手動で設定する場合）
-az deployment group create `
-  --resource-group $RESOURCE_GROUP `
-  --template-file main.bicep `
-  --parameters parameters.bicepparam `
-  --parameters vnetName="vnet-internal-rag-$ENV_NAME" `
-  --parameters adminObjectId=$MY_OBJECT_ID
-
-# または、GitHub PATを含めてデプロイ（推奨）
-$GITHUB_PAT = Read-Host "Enter your GitHub Personal Access Token" -AsSecureString
-$GITHUB_PAT_TEXT = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto([System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($GITHUB_PAT))
-
-az deployment group create `
-  --resource-group $RESOURCE_GROUP `
-  --template-file main.bicep `
-  --parameters parameters.bicepparam `
-  --parameters vnetName="vnet-internal-rag-$ENV_NAME" `
-  --parameters adminObjectId=$MY_OBJECT_ID `
-  --parameters githubPat=$GITHUB_PAT_TEXT
-
-# デプロイ結果の確認
-az keyvault show `
-  --resource-group $RESOURCE_GROUP `
-  --name "kv-internal-rag-$ENV_NAME" `
-  --query "{name:name, publicNetworkAccess:properties.publicNetworkAccess, privateEndpointConnections:length(properties.privateEndpointConnections)}"
-
-# シークレットの確認（VPN接続後に実行）
-az keyvault secret list `
-  --vault-name "kv-internal-rag-$ENV_NAME" `
-  --query "[].name" `
-  --output table
-```
-
-**所要時間**: 約10-15分
-
-**注意**:
-- `adminObjectId`は必須パラメータです。自分のAzure ADユーザーのオブジェクトIDを指定してください
-- GitHub PATをデプロイ時に指定すると、Key Vaultに自動的にシークレットが格納されます
-- VPN接続なしではKey Vaultにアクセスできません（Private Endpoint経由のみ）
-
-**詳細**: [Step 06 README](../bicep/step06-keyvault/README.md)
-
-### Step 07: Self-hosted Runnerのデプロイ
+### Step 06: Self-hosted Runnerのデプロイ
 
 **学習内容**: VM、Self-hosted Runner、Cloud-init、Managed Identity、NAT Gateway
 
@@ -361,16 +304,17 @@ Write-Host "ssh -i $env:USERPROFILE\.ssh\id_rsa_azure_runner azureuser@$RUNNER_P
 **所要時間**: 約10-15分
 
 **注意**:
-- SSH公開鍵とGitHubリポジトリ名（`owner/repo`形式）が必須です
-- Key VaultにGitHub PATが格納されている場合、Runnerは自動的にGitHubに登録されます
+- SSH公開鍵が必須です
 - VMへのSSH接続はVPN経由でのみ可能です（プライベートIPのみ）
 - NAT Gatewayにより、VMは固定Public IP経由でインターネットにアクセスします
+- VMデプロイ後、SSH接続してGitHub Actionsランナーを手動で登録する必要があります
 
 **Runner登録の確認**:
-1. GitHubリポジトリの「Settings」→「Actions」→「Runners」を開く
-2. Self-hosted Runnerが「Idle」または「Active」状態で表示されることを確認
+1. SSH接続してGitHub Actions Runnerを手動でインストール・登録します
+2. GitHubリポジトリの「Settings」→「Actions」→「Runners」を開く
+3. Self-hosted Runnerが「Idle」または「Active」状態で表示されることを確認
 
-**詳細**: [Step 07 README](../bicep/step07-runner/README.md)
+**詳細**: [Step 06 README](../bicep/step06-runner/README.md)
 
 ### デプロイ完了の確認
 
