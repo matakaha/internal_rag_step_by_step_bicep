@@ -6,7 +6,7 @@ param environmentName = 'dev'
 
 // Networking
 param vnetName = 'vnet-internal-rag-dev'
-param natGatewayName = 'nat-internal-rag-dev'
+param natGatewayName = 'natgw-dev'
 
 // VM Configuration
 param vmName = 'vm-runner-dev'

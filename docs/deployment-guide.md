@@ -267,13 +267,8 @@ Write-Host "SSH Public Key: $SSH_PUBLIC_KEY"
 # デプロイ
 az deployment group create `
   --resource-group $RESOURCE_GROUP `
-  --template-file main.bicep `
-  --parameters parameters.bicepparam `
-  --parameters vnetName="vnet-internal-rag-$ENV_NAME" `
-  --parameters natGatewayName="natgw-$ENV_NAME" `
-  --parameters keyVaultName="kv-internal-rag-$ENV_NAME" `
-  --parameters sshPublicKey="$SSH_PUBLIC_KEY" `
-  --parameters targetGithubRepository="<your-github-org>/<your-repo>"
+  --template-file ./main.bicep `
+  --parameters ./parameters.bicepparam
 
 # デプロイ結果の確認
 az vm show `
