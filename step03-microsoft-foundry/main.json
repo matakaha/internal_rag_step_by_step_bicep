@@ -1,0 +1,323 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.39.26.7824",
+      "templateHash": "13211439644971533376"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "デプロイ先のリージョン"
+      }
+    },
+    "environmentName": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 10,
+      "metadata": {
+        "description": "環境名"
+      }
+    },
+    "vnetName": {
+      "type": "string",
+      "metadata": {
+        "description": "Virtual Network名"
+      }
+    },
+    "foundryName": {
+      "type": "string",
+      "defaultValue": "[format('ai-internal-rag-{0}', parameters('environmentName'))]",
+      "metadata": {
+        "description": "Microsoft Foundry resource名（Azure portal上では \"AIServices\" と表示されます）"
+      }
+    },
+    "projectName": {
+      "type": "string",
+      "defaultValue": "[format('aiproj-internal-rag-{0}', parameters('environmentName'))]",
+      "metadata": {
+        "description": "Microsoft Foundry Project名"
+      }
+    },
+    "appInsightsName": {
+      "type": "string",
+      "defaultValue": "[format('appi-internal-rag-{0}', parameters('environmentName'))]",
+      "metadata": {
+        "description": "Application Insights名"
+      }
+    },
+    "gpt4DeploymentName": {
+      "type": "string",
+      "defaultValue": "gpt-4o-mini",
+      "metadata": {
+        "description": "GPTモデルのデプロイメント名"
+      }
+    },
+    "gpt4ModelName": {
+      "type": "string",
+      "defaultValue": "gpt-4o-mini",
+      "metadata": {
+        "description": "GPTモデル名"
+      }
+    },
+    "gpt4ModelVersion": {
+      "type": "string",
+      "defaultValue": "2024-07-18",
+      "metadata": {
+        "description": "GPTモデルバージョン"
+      }
+    },
+    "embeddingDeploymentName": {
+      "type": "string",
+      "defaultValue": "text-embedding-ada-002",
+      "metadata": {
+        "description": "Embeddingモデルのデプロイメント名"
+      }
+    },
+    "embeddingModelName": {
+      "type": "string",
+      "defaultValue": "text-embedding-ada-002",
+      "metadata": {
+        "description": "Embeddingモデル名"
+      }
+    },
+    "embeddingModelVersion": {
+      "type": "string",
+      "defaultValue": "2",
+      "metadata": {
+        "description": "Embeddingモデルバージョン"
+      }
+    },
+    "tags": {
+      "type": "object",
+      "defaultValue": {
+        "Environment": "[parameters('environmentName')]",
+        "Project": "Internal RAG",
+        "ManagedBy": "Bicep"
+      },
+      "metadata": {
+        "description": "タグ"
+      }
+    },
+    "openAiRestore": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "既にソフト削除された Cognitive Services アカウントを復元する場合は true を指定してください（デフォルト: false）"
+      }
+    }
+  },
+  "variables": {
+    "privateEndpointFoundryName": "[format('pe-foundry-{0}', parameters('environmentName'))]",
+    "foundryProperties": "[if(parameters('openAiRestore'), createObject('allowProjectManagement', true(), 'customSubDomainName', parameters('foundryName'), 'disableLocalAuth', true(), 'publicNetworkAccess', 'Disabled', 'networkAcls', createObject('defaultAction', 'Deny'), 'restore', true()), createObject('allowProjectManagement', true(), 'customSubDomainName', parameters('foundryName'), 'disableLocalAuth', true(), 'publicNetworkAccess', 'Disabled', 'networkAcls', createObject('defaultAction', 'Deny')))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Insights/components",
+      "apiVersion": "2020-02-02",
+      "name": "[parameters('appInsightsName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "kind": "web",
+      "properties": {
+        "Application_Type": "web",
+        "publicNetworkAccessForIngestion": "Enabled",
+        "publicNetworkAccessForQuery": "Enabled"
+      }
+    },
+    {
+      "type": "Microsoft.CognitiveServices/accounts",
+      "apiVersion": "2025-06-01",
+      "name": "[parameters('foundryName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "sku": {
+        "name": "S0"
+      },
+      "kind": "AIServices",
+      "identity": {
+        "type": "SystemAssigned"
+      },
+      "properties": "[variables('foundryProperties')]"
+    },
+    {
+      "type": "Microsoft.CognitiveServices/accounts/projects",
+      "apiVersion": "2025-06-01",
+      "name": "[format('{0}/{1}', parameters('foundryName'), parameters('projectName'))]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "identity": {
+        "type": "SystemAssigned"
+      },
+      "properties": {
+        "displayName": "[parameters('projectName')]",
+        "description": "Internal RAG project"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.CognitiveServices/accounts/deployments",
+      "apiVersion": "2023-05-01",
+      "name": "[format('{0}/{1}', parameters('foundryName'), parameters('gpt4DeploymentName'))]",
+      "sku": {
+        "name": "GlobalStandard",
+        "capacity": 10
+      },
+      "properties": {
+        "model": {
+          "format": "OpenAI",
+          "name": "[parameters('gpt4ModelName')]",
+          "version": "[parameters('gpt4ModelVersion')]"
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryName'))]",
+        "[resourceId('Microsoft.CognitiveServices/accounts/projects', parameters('foundryName'), parameters('projectName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.CognitiveServices/accounts/deployments",
+      "apiVersion": "2023-05-01",
+      "name": "[format('{0}/{1}', parameters('foundryName'), parameters('embeddingDeploymentName'))]",
+      "sku": {
+        "name": "GlobalStandard",
+        "capacity": 10
+      },
+      "properties": {
+        "model": {
+          "format": "OpenAI",
+          "name": "[parameters('embeddingModelName')]",
+          "version": "[parameters('embeddingModelVersion')]"
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryName'))]",
+        "[resourceId('Microsoft.CognitiveServices/accounts/deployments', parameters('foundryName'), parameters('gpt4DeploymentName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Network/privateEndpoints",
+      "apiVersion": "2023-11-01",
+      "name": "[variables('privateEndpointFoundryName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "subnet": {
+          "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('vnetName'), 'snet-private-endpoints')]"
+        },
+        "privateLinkServiceConnections": [
+          {
+            "name": "[variables('privateEndpointFoundryName')]",
+            "properties": {
+              "privateLinkServiceId": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryName'))]",
+              "groupIds": [
+                "account"
+              ]
+            }
+          }
+        ]
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.CognitiveServices/accounts/deployments', parameters('foundryName'), parameters('embeddingDeploymentName'))]",
+        "[resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
+      "apiVersion": "2023-11-01",
+      "name": "[format('{0}/{1}', variables('privateEndpointFoundryName'), 'default')]",
+      "properties": {
+        "privateDnsZoneConfigs": [
+          {
+            "name": "config1",
+            "properties": {
+              "privateDnsZoneId": "[resourceId('Microsoft.Network/privateDnsZones', 'privatelink.openai.azure.com')]"
+            }
+          }
+        ]
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/privateEndpoints', variables('privateEndpointFoundryName'))]"
+      ]
+    }
+  ],
+  "outputs": {
+    "foundryId": {
+      "type": "string",
+      "metadata": {
+        "description": "Microsoft Foundry resource (AIServices) のリソースID"
+      },
+      "value": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryName'))]"
+    },
+    "foundryName": {
+      "type": "string",
+      "metadata": {
+        "description": "Microsoft Foundry resource名"
+      },
+      "value": "[parameters('foundryName')]"
+    },
+    "projectId": {
+      "type": "string",
+      "metadata": {
+        "description": "Microsoft Foundry project のリソースID"
+      },
+      "value": "[resourceId('Microsoft.CognitiveServices/accounts/projects', parameters('foundryName'), parameters('projectName'))]"
+    },
+    "projectName": {
+      "type": "string",
+      "metadata": {
+        "description": "Microsoft Foundry project 名"
+      },
+      "value": "[parameters('projectName')]"
+    },
+    "appInsightsId": {
+      "type": "string",
+      "metadata": {
+        "description": "Application InsightsのリソースID"
+      },
+      "value": "[resourceId('Microsoft.Insights/components', parameters('appInsightsName'))]"
+    },
+    "openAiName": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure OpenAI互換: リソース名（Foundry resource を返します）"
+      },
+      "value": "[parameters('foundryName')]"
+    },
+    "openAiId": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure OpenAI互換: リソースID（Foundry resource を返します）"
+      },
+      "value": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryName'))]"
+    },
+    "openAiEndpoint": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure OpenAI互換: Endpoint（Foundry resource の endpoint を返します）"
+      },
+      "value": "[reference(resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryName')), '2025-06-01').endpoint]"
+    },
+    "gpt4DeploymentName": {
+      "type": "string",
+      "metadata": {
+        "description": "gpt-4o-miniデプロイメント名"
+      },
+      "value": "[parameters('gpt4DeploymentName')]"
+    },
+    "embeddingDeploymentName": {
+      "type": "string",
+      "metadata": {
+        "description": "Embeddingデプロイメント名"
+      },
+      "value": "[parameters('embeddingDeploymentName')]"
+    }
+  }
+}

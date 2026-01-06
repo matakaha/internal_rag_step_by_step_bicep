@@ -1,0 +1,301 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.39.26.7824",
+      "templateHash": "978104972980992763"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Azure region for the resources"
+      }
+    },
+    "environmentName": {
+      "type": "string",
+      "metadata": {
+        "description": "Environment name (e.g., dev, test, prod)"
+      }
+    },
+    "vnetName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the existing Virtual Network"
+      }
+    },
+    "natGatewayName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the existing NAT Gateway"
+      }
+    },
+    "keyVaultName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the existing Key Vault"
+      }
+    },
+    "vmName": {
+      "type": "string",
+      "defaultValue": "[format('vm-runner-{0}', parameters('environmentName'))]",
+      "metadata": {
+        "description": "Name of the VM to create"
+      }
+    },
+    "vmSize": {
+      "type": "string",
+      "defaultValue": "Standard_DS2_v2",
+      "metadata": {
+        "description": "Size of the VM"
+      }
+    },
+    "adminUsername": {
+      "type": "string",
+      "defaultValue": "azureuser",
+      "metadata": {
+        "description": "Admin username for the VM"
+      }
+    },
+    "sshPublicKey": {
+      "type": "securestring",
+      "metadata": {
+        "description": "SSH public key for authentication"
+      }
+    },
+    "targetGithubRepository": {
+      "type": "string",
+      "metadata": {
+        "description": "GitHub repository to register the runner (format: owner/repo)"
+      }
+    },
+    "runnerLabels": {
+      "type": "string",
+      "defaultValue": "self-hosted,linux,x64,azure",
+      "metadata": {
+        "description": "Labels to assign to the GitHub runner (comma-separated)"
+      }
+    },
+    "tags": {
+      "type": "object",
+      "defaultValue": {
+        "environment": "[parameters('environmentName')]",
+        "project": "internal-rag"
+      },
+      "metadata": {
+        "description": "Tags to apply to all resources"
+      }
+    }
+  },
+  "variables": {
+    "$fxv#0": "#!/bin/bash\r\nset -e\r\n\r\n###########################################\r\n# GitHub Actions Self-hosted Runner Setup\r\n# This script installs and configures a GitHub Actions runner\r\n# with automatic registration using Azure Key Vault\r\n###########################################\r\n\r\n# Environment variables (set by cloud-init or manually)\r\n# RUNNER_CFG_PAT_GITHUB_TOKEN_SOURCE: Source of GitHub PAT (default: \"keyvault\")\r\n# KEY_VAULT_NAME: Name of the Azure Key Vault containing the github-pat secret\r\n# TARGET_GITHUB_REPO: GitHub repository in format \"owner/repo\"\r\n# RUNNER_LABELS: Comma-separated labels for the runner (default: \"self-hosted,linux,x64,azure\")\r\n\r\n###########################################\r\n# Configuration\r\n###########################################\r\n\r\nRUNNER_CFG_PAT_GITHUB_TOKEN_SOURCE=\"${RUNNER_CFG_PAT_GITHUB_TOKEN_SOURCE:-keyvault}\"\r\nKEY_VAULT_NAME=\"${KEY_VAULT_NAME}\"\r\nTARGET_GITHUB_REPO=\"${TARGET_GITHUB_REPO}\"\r\nRUNNER_LABELS=\"${RUNNER_LABELS:-self-hosted,linux,x64,azure}\"\r\nRUNNER_NAME=\"${RUNNER_NAME:-$(hostname)}\"\r\nRUNNER_WORK_DIR=\"${RUNNER_WORK_DIR:-_work}\"\r\n\r\nRUNNER_HOME=\"/opt/actions-runner\"\r\nRUNNER_USER=\"azureuser\"\r\n\r\n# Marker files for idempotent execution\r\nSETUP_MARKER=\"/opt/runner/.setup-complete\"\r\nPACKAGE_MARKER=\"/opt/runner/.packages-installed\"\r\n\r\n###########################################\r\n# Helper Functions\r\n###########################################\r\n\r\nlog() {\r\n    echo \"[$(date +'%Y-%m-%d %H:%M:%S')] $*\"\r\n}\r\n\r\ncheck_command() {\r\n    if ! command -v \"$1\" &> /dev/null; then\r\n        log \"Error: $1 is not installed\"\r\n        return 1\r\n    fi\r\n    return 0\r\n}\r\n\r\n###########################################\r\n# Check if setup is already complete\r\n###########################################\r\n\r\nif [ -f \"$SETUP_MARKER\" ]; then\r\n    log \"Setup already complete (marker file exists: $SETUP_MARKER)\"\r\n    log \"To re-run setup, delete the marker file and run this script again\"\r\n    exit 0\r\nfi\r\n\r\n###########################################\r\n# Step 1: Install Required Packages\r\n###########################################\r\n\r\nif [ ! -f \"$PACKAGE_MARKER\" ]; then\r\n    log \"Installing required packages...\"\r\n    \r\n    # Update package lists\r\n    sudo apt-get update\r\n    \r\n    # Install dependencies\r\n    sudo apt-get install -y \\\r\n        curl \\\r\n        jq \\\r\n        git \\\r\n        tar \\\r\n        ca-certificates \\\r\n        apt-transport-https \\\r\n        lsb-release \\\r\n        gnupg\r\n    \r\n    # Mark packages as installed\r\n    mkdir -p /opt/runner\r\n    touch \"$PACKAGE_MARKER\"\r\n    log \"Package installation complete\"\r\nelse\r\n    log \"Packages already installed (marker exists: $PACKAGE_MARKER)\"\r\nfi\r\n\r\n###########################################\r\n# Step 2: Install Azure CLI\r\n###########################################\r\n\r\nif ! check_command az; then\r\n    log \"Installing Azure CLI...\"\r\n    \r\n    # Download and install Microsoft signing key\r\n    curl -sL https://packages.microsoft.com/keys/microsoft.asc | \\\r\n        gpg --dearmor | \\\r\n        sudo tee /etc/apt/trusted.gpg.d/microsoft.gpg > /dev/null\r\n    \r\n    # Add Azure CLI repository\r\n    AZ_REPO=$(lsb_release -cs)\r\n    echo \"deb [arch=amd64] https://packages.microsoft.com/repos/azure-cli/ $AZ_REPO main\" | \\\r\n        sudo tee /etc/apt/sources.list.d/azure-cli.list\r\n    \r\n    # Install Azure CLI\r\n    sudo apt-get update\r\n    sudo apt-get install -y azure-cli\r\n    \r\n    log \"Azure CLI installation complete\"\r\nelse\r\n    log \"Azure CLI already installed: $(az --version | head -n 1)\"\r\nfi\r\n\r\n###########################################\r\n# Step 3: Download and Extract GitHub Actions Runner\r\n###########################################\r\n\r\nif [ ! -d \"$RUNNER_HOME\" ] || [ ! -f \"$RUNNER_HOME/config.sh\" ]; then\r\n    log \"Downloading GitHub Actions Runner...\"\r\n    \r\n    # Create runner directory\r\n    sudo mkdir -p \"$RUNNER_HOME\"\r\n    cd \"$RUNNER_HOME\"\r\n    \r\n    # Get latest runner version\r\n    RUNNER_VERSION=$(curl -s https://api.github.com/repos/actions/runner/releases/latest | jq -r '.tag_name' | sed 's/v//')\r\n    log \"Latest runner version: $RUNNER_VERSION\"\r\n    \r\n    # Download runner package\r\n    RUNNER_PACKAGE=\"actions-runner-linux-x64-${RUNNER_VERSION}.tar.gz\"\r\n    curl -o \"$RUNNER_PACKAGE\" -L \"https://github.com/actions/runner/releases/download/v${RUNNER_VERSION}/${RUNNER_PACKAGE}\"\r\n    \r\n    # Extract runner package\r\n    sudo tar xzf \"$RUNNER_PACKAGE\"\r\n    sudo rm \"$RUNNER_PACKAGE\"\r\n    \r\n    # Set ownership\r\n    sudo chown -R \"$RUNNER_USER:$RUNNER_USER\" \"$RUNNER_HOME\"\r\n    \r\n    log \"Runner download and extraction complete\"\r\nelse\r\n    log \"Runner already exists at $RUNNER_HOME\"\r\nfi\r\n\r\n###########################################\r\n# Function: Get GitHub PAT from Key Vault\r\n###########################################\r\n\r\nget_github_pat_from_keyvault() {\r\n    log \"Retrieving GitHub PAT from Key Vault: $KEY_VAULT_NAME\"\r\n    \r\n    # Login using Managed Identity\r\n    log \"Logging in to Azure using Managed Identity...\"\r\n    az login --identity --allow-no-subscriptions > /dev/null 2>&1\r\n    \r\n    if [ $? -ne 0 ]; then\r\n        log \"Error: Failed to login using Managed Identity\"\r\n        return 1\r\n    fi\r\n    \r\n    # Retrieve secret from Key Vault\r\n    GITHUB_PAT=$(az keyvault secret show \\\r\n        --vault-name \"$KEY_VAULT_NAME\" \\\r\n        --name \"github-pat\" \\\r\n        --query value \\\r\n        --output tsv)\r\n    \r\n    if [ -z \"$GITHUB_PAT\" ]; then\r\n        log \"Error: Failed to retrieve github-pat from Key Vault\"\r\n        return 1\r\n    fi\r\n    \r\n    log \"Successfully retrieved GitHub PAT from Key Vault\"\r\n    echo \"$GITHUB_PAT\"\r\n}\r\n\r\n###########################################\r\n# Function: Get GitHub Registration Token\r\n###########################################\r\n\r\nget_registration_token() {\r\n    local GITHUB_PAT=$1\r\n    local REPO=$2\r\n    \r\n    log \"Getting registration token for repository: $REPO\"\r\n    \r\n    # Call GitHub API to get registration token\r\n    RESPONSE=$(curl -s -X POST \\\r\n        -H \"Authorization: token $GITHUB_PAT\" \\\r\n        -H \"Accept: application/vnd.github.v3+json\" \\\r\n        \"https://api.github.com/repos/$REPO/actions/runners/registration-token\")\r\n    \r\n    REG_TOKEN=$(echo \"$RESPONSE\" | jq -r '.token')\r\n    \r\n    if [ -z \"$REG_TOKEN\" ] || [ \"$REG_TOKEN\" = \"null\" ]; then\r\n        log \"Error: Failed to get registration token\"\r\n        log \"Response: $RESPONSE\"\r\n        return 1\r\n    fi\r\n    \r\n    echo \"$REG_TOKEN\"\r\n}\r\n\r\n###########################################\r\n# Function: Configure and Register Runner (Automatic)\r\n###########################################\r\n\r\nconfigure_runner_auto() {\r\n    log \"Starting automatic runner registration...\"\r\n    \r\n    # Get GitHub PAT from Key Vault\r\n    GITHUB_PAT=$(get_github_pat_from_keyvault)\r\n    \r\n    if [ -z \"$GITHUB_PAT\" ]; then\r\n        log \"Error: Could not retrieve GitHub PAT\"\r\n        return 1\r\n    fi\r\n    \r\n    # Get registration token\r\n    REG_TOKEN=$(get_registration_token \"$GITHUB_PAT\" \"$TARGET_GITHUB_REPO\")\r\n    \r\n    if [ -z \"$REG_TOKEN\" ]; then\r\n        log \"Error: Could not get registration token\"\r\n        return 1\r\n    fi\r\n    \r\n    log \"Configuring runner...\"\r\n    \r\n    # Configure runner\r\n    cd \"$RUNNER_HOME\"\r\n    sudo -u \"$RUNNER_USER\" ./config.sh \\\r\n        --url \"https://github.com/$TARGET_GITHUB_REPO\" \\\r\n        --token \"$REG_TOKEN\" \\\r\n        --name \"$RUNNER_NAME\" \\\r\n        --labels \"$RUNNER_LABELS\" \\\r\n        --work \"$RUNNER_WORK_DIR\" \\\r\n        --unattended \\\r\n        --replace\r\n    \r\n    if [ $? -ne 0 ]; then\r\n        log \"Error: Runner configuration failed\"\r\n        return 1\r\n    fi\r\n    \r\n    log \"Runner configuration complete\"\r\n    return 0\r\n}\r\n\r\n###########################################\r\n# Step 4: Configure and Register Runner\r\n###########################################\r\n\r\n# Check if runner is already configured\r\nif [ -f \"$RUNNER_HOME/.runner\" ]; then\r\n    log \"Runner already configured (found $RUNNER_HOME/.runner)\"\r\nelse\r\n    if [ \"$RUNNER_CFG_PAT_GITHUB_TOKEN_SOURCE\" = \"keyvault\" ]; then\r\n        # Automatic registration using Key Vault\r\n        if [ -z \"$KEY_VAULT_NAME\" ] || [ -z \"$TARGET_GITHUB_REPO\" ]; then\r\n            log \"Error: KEY_VAULT_NAME and TARGET_GITHUB_REPO must be set for automatic registration\"\r\n            log \"Please set these environment variables and run the script again\"\r\n            exit 1\r\n        fi\r\n        \r\n        configure_runner_auto\r\n        \r\n        if [ $? -ne 0 ]; then\r\n            log \"Automatic registration failed. Please register manually.\"\r\n            exit 1\r\n        fi\r\n    else\r\n        log \"Manual registration required\"\r\n        log \"Please run the following commands to register the runner:\"\r\n        log \"\"\r\n        log \"  cd $RUNNER_HOME\"\r\n        log \"  sudo -u $RUNNER_USER ./config.sh --url https://github.com/$TARGET_GITHUB_REPO --token YOUR_TOKEN\"\r\n        log \"\"\r\n        exit 0\r\n    fi\r\nfi\r\n\r\n###########################################\r\n# Step 5: Install and Start Runner Service\r\n###########################################\r\n\r\nlog \"Installing runner as a service...\"\r\n\r\ncd \"$RUNNER_HOME\"\r\n\r\n# Install service\r\nsudo ./svc.sh install \"$RUNNER_USER\"\r\n\r\n# Start service\r\nsudo ./svc.sh start\r\n\r\n# Enable service to start on boot\r\nsudo systemctl enable actions.runner.*\r\n\r\nlog \"Runner service installed and started\"\r\n\r\n# Check service status\r\nsleep 3\r\nsudo ./svc.sh status\r\n\r\n###########################################\r\n# Mark setup as complete\r\n###########################################\r\n\r\ntouch \"$SETUP_MARKER\"\r\nlog \"Setup complete! Marker file created: $SETUP_MARKER\"\r\n\r\n###########################################\r\n# Display runner information\r\n###########################################\r\n\r\nlog \"\"\r\nlog \"======================================\"\r\nlog \"GitHub Actions Runner Setup Complete\"\r\nlog \"======================================\"\r\nlog \"Runner Name: $RUNNER_NAME\"\r\nlog \"Runner Labels: $RUNNER_LABELS\"\r\nlog \"Runner Home: $RUNNER_HOME\"\r\nlog \"Target Repository: $TARGET_GITHUB_REPO\"\r\nlog \"======================================\"\r\nlog \"\"\r\nlog \"Check the runner status in your GitHub repository:\"\r\nlog \"https://github.com/$TARGET_GITHUB_REPO/settings/actions/runners\"\r\nlog \"\"\r\n\r\n###########################################\r\n# Manual Setup Instructions (if needed)\r\n###########################################\r\n\r\ncat << 'EOF'\r\n\r\nIf automatic registration failed, you can register the runner manually:\r\n\r\n1. Get a registration token from GitHub:\r\n   - Go to your repository Settings → Actions → Runners\r\n   - Click \"New self-hosted runner\"\r\n   - Copy the registration token\r\n\r\n2. Run the configuration command:\r\n   cd /opt/actions-runner\r\n   sudo -u azureuser ./config.sh \\\r\n     --url https://github.com/YOUR_ORG/YOUR_REPO \\\r\n     --token YOUR_TOKEN \\\r\n     --name $(hostname) \\\r\n     --labels self-hosted,linux,x64,azure \\\r\n     --unattended\r\n\r\n3. Install and start the service:\r\n   sudo ./svc.sh install azureuser\r\n   sudo ./svc.sh start\r\n\r\nEOF\r\n\r\nexit 0\r\n",
+    "runnerSubnetName": "snet-runner",
+    "runnerSubnetPrefix": "10.0.10.0/24",
+    "nsgName": "[format('nsg-{0}', parameters('vmName'))]",
+    "nicName": "[format('nic-{0}', parameters('vmName'))]",
+    "managedIdentityName": "[format('id-{0}', parameters('vmName'))]",
+    "osDiskName": "[format('{0}-osdisk', parameters('vmName'))]",
+    "cloudInitConfig": "[base64(format('#cloud-config\r\npackage_update: true\r\npackage_upgrade: true\r\n\r\nwrite_files:\r\n  - path: /opt/runner/install-runner.sh\r\n    permissions: ''0755''\r\n    encoding: b64\r\n    content: {0}\r\n\r\nruncmd:\r\n  - echo \"Starting GitHub Actions Runner installation...\" >> /var/log/runner-install.log\r\n  - export RUNNER_CFG_PAT_GITHUB_TOKEN_SOURCE=\"keyvault\"\r\n  - export KEY_VAULT_NAME=\"{1}\"\r\n  - export TARGET_GITHUB_REPO=\"{2}\"\r\n  - export RUNNER_LABELS=\"{3}\"\r\n  - /opt/runner/install-runner.sh >> /var/log/runner-install.log 2>&1\r\n  - echo \"Installation complete\" >> /var/log/runner-install.log\r\n', base64(variables('$fxv#0')), parameters('keyVaultName'), parameters('targetGithubRepository'), parameters('runnerLabels')))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Network/virtualNetworks/subnets",
+      "apiVersion": "2023-05-01",
+      "name": "[format('{0}/{1}', parameters('vnetName'), variables('runnerSubnetName'))]",
+      "properties": {
+        "addressPrefix": "[variables('runnerSubnetPrefix')]",
+        "natGateway": {
+          "id": "[resourceId('Microsoft.Network/natGateways', parameters('natGatewayName'))]"
+        },
+        "networkSecurityGroup": {
+          "id": "[resourceId('Microsoft.Network/networkSecurityGroups', variables('nsgName'))]"
+        },
+        "privateEndpointNetworkPolicies": "Enabled",
+        "privateLinkServiceNetworkPolicies": "Enabled"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/networkSecurityGroups', variables('nsgName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Network/networkSecurityGroups",
+      "apiVersion": "2023-05-01",
+      "name": "[variables('nsgName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "securityRules": [
+          {
+            "name": "AllowSSH",
+            "properties": {
+              "protocol": "Tcp",
+              "sourcePortRange": "*",
+              "destinationPortRange": "22",
+              "sourceAddressPrefix": "*",
+              "destinationAddressPrefix": "*",
+              "access": "Allow",
+              "priority": 100,
+              "direction": "Inbound"
+            }
+          },
+          {
+            "name": "AllowHTTPS",
+            "properties": {
+              "protocol": "Tcp",
+              "sourcePortRange": "*",
+              "destinationPortRange": "443",
+              "sourceAddressPrefix": "*",
+              "destinationAddressPrefix": "*",
+              "access": "Allow",
+              "priority": 110,
+              "direction": "Outbound"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+      "apiVersion": "2023-01-31",
+      "name": "[variables('managedIdentityName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]"
+    },
+    {
+      "type": "Microsoft.KeyVault/vaults/accessPolicies",
+      "apiVersion": "2023-07-01",
+      "name": "[format('{0}/{1}', parameters('keyVaultName'), 'add')]",
+      "properties": {
+        "accessPolicies": [
+          {
+            "tenantId": "[subscription().tenantId]",
+            "objectId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName')), '2023-01-31').principalId]",
+            "permissions": {
+              "secrets": [
+                "get",
+                "list"
+              ]
+            }
+          }
+        ]
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Network/networkInterfaces",
+      "apiVersion": "2023-05-01",
+      "name": "[variables('nicName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "ipConfigurations": [
+          {
+            "name": "ipconfig1",
+            "properties": {
+              "subnet": {
+                "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('vnetName'), variables('runnerSubnetName'))]"
+              },
+              "privateIPAllocationMethod": "Dynamic"
+            }
+          }
+        ]
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('vnetName'), variables('runnerSubnetName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Compute/virtualMachines",
+      "apiVersion": "2023-09-01",
+      "name": "[parameters('vmName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "identity": {
+        "type": "UserAssigned",
+        "userAssignedIdentities": {
+          "[format('{0}', resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName')))]": {}
+        }
+      },
+      "properties": {
+        "hardwareProfile": {
+          "vmSize": "[parameters('vmSize')]"
+        },
+        "storageProfile": {
+          "imageReference": {
+            "publisher": "Canonical",
+            "offer": "0001-com-ubuntu-server-jammy",
+            "sku": "22_04-lts-gen2",
+            "version": "latest"
+          },
+          "osDisk": {
+            "name": "[variables('osDiskName')]",
+            "createOption": "FromImage",
+            "managedDisk": {
+              "storageAccountType": "Premium_LRS"
+            },
+            "diskSizeGB": 128
+          }
+        },
+        "osProfile": {
+          "computerName": "[parameters('vmName')]",
+          "adminUsername": "[parameters('adminUsername')]",
+          "customData": "[variables('cloudInitConfig')]",
+          "linuxConfiguration": {
+            "disablePasswordAuthentication": true,
+            "ssh": {
+              "publicKeys": [
+                {
+                  "path": "[format('/home/{0}/.ssh/authorized_keys', parameters('adminUsername'))]",
+                  "keyData": "[parameters('sshPublicKey')]"
+                }
+              ]
+            }
+          }
+        },
+        "networkProfile": {
+          "networkInterfaces": [
+            {
+              "id": "[resourceId('Microsoft.Network/networkInterfaces', variables('nicName'))]"
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName'))]",
+        "[resourceId('Microsoft.Network/networkInterfaces', variables('nicName'))]"
+      ]
+    }
+  ],
+  "outputs": {
+    "vmId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]"
+    },
+    "vmName": {
+      "type": "string",
+      "value": "[parameters('vmName')]"
+    },
+    "managedIdentityId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName'))]"
+    },
+    "managedIdentityPrincipalId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName')), '2023-01-31').principalId]"
+    },
+    "subnetId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('vnetName'), variables('runnerSubnetName'))]"
+    },
+    "privateIPAddress": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Network/networkInterfaces', variables('nicName')), '2023-05-01').ipConfigurations[0].properties.privateIPAddress]"
+    }
+  }
+}
