@@ -34,4 +34,5 @@ param tags = {
   Project: 'Internal RAG'
   ManagedBy: 'Bicep'
   CostCenter: 'IT'
+  Step: '05-Compute'
 }

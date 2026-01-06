@@ -42,4 +42,5 @@ param tags = {
   Project: 'Internal RAG'
   ManagedBy: 'Bicep'
   CostCenter: 'IT'
+  Step: '03-Microsoft-Foundry'
 }

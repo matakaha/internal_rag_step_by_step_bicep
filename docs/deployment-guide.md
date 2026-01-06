@@ -29,8 +29,8 @@
 
 1. リポジトリのクローン
 ```powershell
-git clone https://github.com/matakaha/internal_rag_step_by_step.git
-cd internal_rag_step_by_step
+git clone https://github.com/matakaha/internal_rag_step_by_step_bicep.git
+cd internal_rag_step_by_step_bicep
 ```
 
 2. Azure CLIでログイン
@@ -235,12 +235,6 @@ az functionapp show `
   --name "func-internal-rag-$ENV_NAME" `
   --query "{name:name, state:state, vnetIntegration:virtualNetworkSubnetId}"
 
-# Storage Accountの接続確認（Function App用）
-az functionapp config appsettings list `
-  --resource-group $RESOURCE_GROUP `
-  --name "func-internal-rag-$ENV_NAME" `
-  --query "[?name=='AzureWebJobsStorage__accountName' || name=='WEBSITE_CONTENTOVERVNET'].{Name:name, Value:value}" `
-  --output table
 ```
 
 **所要時間**: 約10-15分
@@ -259,7 +253,7 @@ az functionapp config appsettings list `
 **学習内容**: VM、Self-hosted Runner、Cloud-init、Managed Identity、NAT Gateway
 
 ```powershell
-cd ../step07-runner
+cd ../step06-runner
 
 # パラメータファイルの確認・編集
 # sshPublicKey、targetGithubRepositoryを設定
