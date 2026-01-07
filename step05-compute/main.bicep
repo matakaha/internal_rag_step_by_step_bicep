@@ -215,7 +215,7 @@ resource functionApp 'Microsoft.Web/sites@2023-12-01' = {
       http20Enabled: true
       cors: {
         allowedOrigins: [
-          '*'
+          'https://${appService.properties.defaultHostName}'
         ]
         supportCredentials: false
       }
