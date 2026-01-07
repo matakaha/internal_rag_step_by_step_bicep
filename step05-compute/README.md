@@ -73,7 +73,7 @@ az network private-endpoint list `
 ## 実装上のポイント（Bicep の設定）
 
 - App Service ランタイム: `NODE|24-lts`（`WEBSITE_NODE_DEFAULT_VERSION=~24`）
-- Function App ランタイム: `Python|3.14`（Functions v4）
+- Function App ランタイム: `Python|3.11`（Functions v4）
 - 両方とも `publicNetworkAccess: 'Disabled'` で、Private Endpoint 経由のアクセスを前提
 - Function App の `AzureWebJobsStorage` は Storage Account の接続文字列（アカウントキー）を設定
 - CORS は両方とも `allowedOrigins: ['*']`

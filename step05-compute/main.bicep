@@ -208,7 +208,7 @@ resource functionApp 'Microsoft.Web/sites@2023-12-01' = {
     virtualNetworkSubnetId: appIntegrationSubnet.id
     vnetRouteAllEnabled: true
     siteConfig: {
-      linuxFxVersion: 'Python|3.14'
+      linuxFxVersion: 'Python|3.11'
       alwaysOn: true
       ftpsState: 'Disabled'
       minTlsVersion: '1.2'
