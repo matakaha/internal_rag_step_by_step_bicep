@@ -34,6 +34,9 @@ param searchServiceName string = 'srch-internal-rag-${environmentName}'
 ])
 param searchSku string = 'basic'
 
+@description('Storage Account名 (Step 02で作成)')
+param storageAccountName string
+
 @description('タグ')
 param tags object = {
   Environment: environmentName
@@ -46,6 +49,9 @@ param tags object = {
 // ============================================================================
 
 var privateEndpointName = 'pe-search-${environmentName}'
+
+// Storage Blob Data Reader ロールID
+var storageBlobDataReaderRoleId = '2a2b9908-6ea1-4ae2-8e65-a410df84e7d1'
 
 // ============================================================================
 // 既存リソースの参照
@@ -62,6 +68,10 @@ resource privateEndpointSubnet 'Microsoft.Network/virtualNetworks/subnets@2023-1
 
 resource privateDnsZone 'Microsoft.Network/privateDnsZones@2020-06-01' existing = {
   name: 'privatelink.search.windows.net'
+}
+
+resource storageAccount 'Microsoft.Storage/storageAccounts@2023-05-01' existing = {
+  name: storageAccountName
 }
 
 // ============================================================================
@@ -84,6 +94,20 @@ resource searchService 'Microsoft.Search/searchServices@2024-06-01-preview' = {
     partitionCount: 1
     hostingMode: 'default'
     semanticSearch: 'free'
+  }
+}
+
+// ============================================================================
+// RBAC: AI SearchにStorage Blob Data Reader権限を付与
+// ============================================================================
+
+resource searchToStorageRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(storageAccount.id, searchService.id, storageBlobDataReaderRoleId)
+  scope: storageAccount
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', storageBlobDataReaderRoleId)
+    principalId: searchService.identity.principalId
+    principalType: 'ServicePrincipal'
   }
 }
 

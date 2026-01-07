@@ -13,6 +13,9 @@ param environmentName = 'dev'
 // Step 01で作成したVNet名
 param vnetName = 'vnet-internal-rag-dev'
 
+// Step 02で作成したStorage Account名
+param storageAccountName = 'stinternalragdev'
+
 // AI Search名
 param searchServiceName = 'srch-internal-rag-dev'
 
