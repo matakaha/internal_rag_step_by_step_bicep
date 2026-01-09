@@ -64,7 +64,12 @@ az network private-endpoint list `
 ### セキュリティ
 - パブリックネットワークアクセス無効化
 - Private Endpoint経由の接続
-- マネージドIDによる認証
+- マネージドIDによる認証（RBAC）
+  - `authOptions.aadOrApiKey`: Azure AD認証とAPIキー認証の両方を有効化
+  - `aadAuthFailureMode: http401WithBearerChallenge`: Azure AD認証失敗時に適切なチャレンジを返す
+- **Trusted Service設定**: `networkRuleSet.bypass: 'AzureServices'`
+  - Azure OpenAI (Cognitive Services)など信頼されたAzureサービスがプライベートネットワーク経由でアクセス可能
+  - Private Endpoint構成でもAzure OpenAIの「On Your Data」機能が動作
 
 ### ベクトル検索
 - Azure OpenAIのEmbeddingモデルと連携

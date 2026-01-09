@@ -29,6 +29,12 @@ param vnetName string
 @description('Storage Account名 (Functions用)')
 param storageAccountName string
 
+@description('Azure OpenAI Service名')
+param openAIServiceName string
+
+@description('Azure AI Search Service名')
+param searchServiceName string
+
 @description('App Service Plan名')
 param appServicePlanName string = 'asp-internal-rag-${environmentName}'
 
@@ -82,8 +88,20 @@ resource privateDnsZoneAppService 'Microsoft.Network/privateDnsZones@2020-06-01'
   name: 'privatelink.azurewebsites.net'
 }
 
+resource privateDnsZoneCognitiveServices 'Microsoft.Network/privateDnsZones@2020-06-01' existing = {
+  name: 'privatelink.cognitiveservices.azure.com'
+}
+
 resource storageAccount 'Microsoft.Storage/storageAccounts@2023-05-01' existing = {
   name: storageAccountName
+}
+
+resource openAIService 'Microsoft.CognitiveServices/accounts@2023-05-01' existing = {
+  name: openAIServiceName
+}
+
+resource searchService 'Microsoft.Search/searchServices@2023-11-01' existing = {
+  name: searchServiceName
 }
 
 // ============================================================================
@@ -142,6 +160,10 @@ resource appService 'Microsoft.Web/sites@2023-12-01' = {
         {
           name: 'SCM_DO_BUILD_DURING_DEPLOYMENT'
           value: 'false'
+        }
+        {
+          name: 'WEBSITE_DNS_SERVER'
+          value: '168.63.129.16'
         }
       ]
     }
@@ -252,6 +274,10 @@ resource functionApp 'Microsoft.Web/sites@2023-12-01' = {
           name: 'PYTHON_ENABLE_WORKER_EXTENSIONS'
           value: '1'
         }
+        {
+          name: 'WEBSITE_DNS_SERVER'
+          value: '168.63.129.16'
+        }
       ]
     }
   }
@@ -272,6 +298,58 @@ resource functionAppStorageRoleAssignment 'Microsoft.Authorization/roleAssignmen
   properties: {
     roleDefinitionId: storageBlobDataOwnerRoleDefinition.id
     principalId: functionApp.identity.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// ============================================================================
+// RBAC: Function App に Cognitive Services OpenAI User ロールを付与
+// ============================================================================
+
+resource cognitiveServicesOpenAIUserRoleDefinition 'Microsoft.Authorization/roleDefinitions@2022-04-01' existing = {
+  scope: subscription()
+  name: '5e0bd9bd-7b93-4f28-af87-19fc36ad61bd' // Cognitive Services OpenAI User
+}
+
+resource functionAppOpenAIRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: openAIService
+  name: guid(openAIService.id, functionApp.id, cognitiveServicesOpenAIUserRoleDefinition.id)
+  properties: {
+    roleDefinitionId: cognitiveServicesOpenAIUserRoleDefinition.id
+    principalId: functionApp.identity.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// ============================================================================
+// RBAC: Function App に Search Index Data Reader ロールを付与
+// ============================================================================
+
+resource searchIndexDataReaderRoleDefinition 'Microsoft.Authorization/roleDefinitions@2022-04-01' existing = {
+  scope: subscription()
+  name: '1407120a-92aa-4202-b7e9-c0e197c71c8f' // Search Index Data Reader
+}
+
+resource functionAppSearchRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: searchService
+  name: guid(searchService.id, functionApp.id, searchIndexDataReaderRoleDefinition.id)
+  properties: {
+    roleDefinitionId: searchIndexDataReaderRoleDefinition.id
+    principalId: functionApp.identity.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// ============================================================================
+// RBAC: Azure OpenAI (Foundry) に Search Index Data Reader ロールを付与
+// ============================================================================
+
+resource openAISearchRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: searchService
+  name: guid(searchService.id, openAIService.id, searchIndexDataReaderRoleDefinition.id)
+  properties: {
+    roleDefinitionId: searchIndexDataReaderRoleDefinition.id
+    principalId: openAIService.identity.principalId
     principalType: 'ServicePrincipal'
   }
 }
