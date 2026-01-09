@@ -339,6 +339,25 @@ resource privateDnsZoneLinkOpenAi 'Microsoft.Network/privateDnsZones/virtualNetw
   }
 }
 
+// Cognitive Services (Azure OpenAI含む)
+resource privateDnsZoneCognitiveServices 'Microsoft.Network/privateDnsZones@2020-06-01' = {
+  name: 'privatelink.cognitiveservices.azure.com'
+  location: 'global'
+  tags: tags
+}
+
+resource privateDnsZoneLinkCognitiveServices 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2020-06-01' = {
+  parent: privateDnsZoneCognitiveServices
+  name: '${vnetName}-link'
+  location: 'global'
+  properties: {
+    virtualNetwork: {
+      id: vnet.id
+    }
+    registrationEnabled: false
+  }
+}
+
 // App Service
 resource privateDnsZoneAppService 'Microsoft.Network/privateDnsZones@2020-06-01' = {
   name: 'privatelink.azurewebsites.net'
@@ -388,6 +407,12 @@ output privateDnsZoneNotebooksId string = privateDnsZoneNotebooks.id
 
 @description('Search Private DNS ZoneのリソースID')
 output privateDnsZoneSearchId string = privateDnsZoneSearch.id
+
+@description('OpenAI Private DNS ZoneのリソースID')
+output privateDnsZoneOpenAiId string = privateDnsZoneOpenAi.id
+
+@description('Cognitive Services Private DNS ZoneのリソースID')
+output privateDnsZoneCognitiveServicesId string = privateDnsZoneCognitiveServices.id
 
 @description('App Service Private DNS ZoneのリソースID')
 output privateDnsZoneAppServiceId string = privateDnsZoneAppService.id

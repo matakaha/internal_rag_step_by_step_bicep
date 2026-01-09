@@ -17,12 +17,17 @@
 | Function App | `Microsoft.Web/sites` | バックエンド API（Linux / Python Functions） |
 | Private Endpoint (App) | `Microsoft.Network/privateEndpoints` | App Service への閉域アクセス |
 | Private Endpoint (Func) | `Microsoft.Network/privateEndpoints` | Function App への閉域アクセス |
-| Role Assignment | `Microsoft.Authorization/roleAssignments` | Function App に Storage Blob Data Owner を付与 |
+| Role Assignment (Storage) | `Microsoft.Authorization/roleAssignments` | Function App に Storage Blob Data Owner を付与 |
+| Role Assignment (OpenAI) | `Microsoft.Authorization/roleAssignments` | Function App に Cognitive Services OpenAI User を付与 |
+| Role Assignment (Search - Function) | `Microsoft.Authorization/roleAssignments` | Function App に Search Index Data Reader を付与 |
+| Role Assignment (Search - Foundry) | `Microsoft.Authorization/roleAssignments` | Azure OpenAI (Foundry) に Search Index Data Reader を付与 |
 
 ## 前提条件
 
 - ✅ Step 01: ネットワーキング（VNet と `snet-app-integration` / `snet-private-endpoints` / Private DNS Zone `privatelink.azurewebsites.net`）
 - ✅ Step 02: ストレージ（Functions 用 Storage Account）
+- ✅ Step 03: Azure OpenAI Service
+- ✅ Step 04: Azure AI Search Service
 
 ## デプロイ手順
 
@@ -43,7 +48,9 @@ az deployment group create `
   --template-file main.bicep `
   --parameters parameters.bicepparam `
   --parameters vnetName="vnet-internal-rag-$ENV_NAME" `
-  --parameters storageAccountName="stinternalrag$ENV_NAME"
+  --parameters storageAccountName="stinternalrag$ENV_NAME" `
+  --parameters openAIServiceName="aoai-internal-rag-$ENV_NAME" `
+  --parameters searchServiceName="srch-internal-rag-$ENV_NAME"
 ```
 
 ### 3. デプロイ結果の確認
@@ -77,6 +84,15 @@ az network private-endpoint list `
 - 両方とも `publicNetworkAccess: 'Disabled'` で、Private Endpoint 経由のアクセスを前提
 - Function App の `AzureWebJobsStorage` は Storage Account の接続文字列（アカウントキー）を設定
 - CORS は両方とも `allowedOrigins: ['*']`
+- `WEBSITE_DNS_SERVER=168.63.129.16` でAzure内部DNSを指定し、Private DNS Zone経由でプライベートエンドポイントにアクセス
+
+### RBAC設定
+- **Function App**:
+  - Storage Blob Data Owner：Functionsのストレージアクセス用
+  - Cognitive Services OpenAI User：Azure OpenAIアクセス用
+  - Search Index Data Reader：Azure AI Searchアクセス用
+- **Azure OpenAI (Foundry resource)**:
+  - Search Index Data Reader：On Your Data機能でAzure AI Searchを利用する場合に必要
 
 ## 次のステップ
 

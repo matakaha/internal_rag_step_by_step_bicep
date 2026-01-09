@@ -111,6 +111,10 @@ resource privateDnsZoneOpenAi 'Microsoft.Network/privateDnsZones@2020-06-01' exi
   name: 'privatelink.openai.azure.com'
 }
 
+resource privateDnsZoneCognitiveServices 'Microsoft.Network/privateDnsZones@2020-06-01' existing = {
+  name: 'privatelink.cognitiveservices.azure.com'
+}
+
 // ============================================================================
 // Application Insights
 // ============================================================================
@@ -240,9 +244,15 @@ resource privateDnsZoneGroupFoundry 'Microsoft.Network/privateEndpoints/privateD
   properties: {
     privateDnsZoneConfigs: [
       {
-        name: 'config1'
+        name: 'openai-config'
         properties: {
           privateDnsZoneId: privateDnsZoneOpenAi.id
+        }
+      }
+      {
+        name: 'cognitiveservices-config'
+        properties: {
+          privateDnsZoneId: privateDnsZoneCognitiveServices.id
         }
       }
     ]
