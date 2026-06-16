@@ -4,8 +4,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.39.26.7824",
-      "templateHash": "10674082516596875786"
+      "version": "0.42.1.51946",
+      "templateHash": "3098239164323845195"
     }
   },
   "parameters": {
@@ -50,6 +50,12 @@
         "description": "AI Search SKU"
       }
     },
+    "storageAccountName": {
+      "type": "string",
+      "metadata": {
+        "description": "Storage Account名 (Step 02で作成)"
+      }
+    },
     "tags": {
       "type": "object",
       "defaultValue": {
@@ -63,7 +69,8 @@
     }
   },
   "variables": {
-    "privateEndpointName": "[format('pe-search-{0}', parameters('environmentName'))]"
+    "privateEndpointName": "[format('pe-search-{0}', parameters('environmentName'))]",
+    "storageBlobDataReaderRoleId": "2a2b9908-6ea1-4ae2-8e65-a410df84e7d1"
   },
   "resources": [
     {
@@ -83,8 +90,32 @@
         "replicaCount": 1,
         "partitionCount": 1,
         "hostingMode": "default",
-        "semanticSearch": "free"
+        "semanticSearch": "free",
+        "disableLocalAuth": true,
+        "authOptions": {
+          "aadOrApiKey": {
+            "aadAuthFailureMode": "http401WithBearerChallenge"
+          }
+        },
+        "networkRuleSet": {
+          "bypass": "None",
+          "ipRules": []
+        }
       }
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName'))]",
+      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), resourceId('Microsoft.Search/searchServices', parameters('searchServiceName')), variables('storageBlobDataReaderRoleId'))]",
+      "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('storageBlobDataReaderRoleId'))]",
+        "principalId": "[reference(resourceId('Microsoft.Search/searchServices', parameters('searchServiceName')), '2024-06-01-preview', 'full').identity.principalId]",
+        "principalType": "ServicePrincipal"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Search/searchServices', parameters('searchServiceName'))]"
+      ]
     },
     {
       "type": "Microsoft.Network/privateEndpoints",

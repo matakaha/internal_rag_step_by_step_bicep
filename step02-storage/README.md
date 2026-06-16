@@ -70,6 +70,7 @@ az network private-endpoint show `
 - `publicNetworkAccess: 'Disabled'`: パブリックアクセス無効化
 - `allowBlobPublicAccess: false`: Blob匿名アクセス無効化
 - `minimumTlsVersion: 'TLS1_2'`: TLS 1.2以上を強制
+- `networkAcls.bypass: 'None'`: Trusted Services バイパスを無効化
 
 ### Private Endpoint
 

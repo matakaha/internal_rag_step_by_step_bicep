@@ -143,7 +143,7 @@ External Services:
   - Private Endpoint経由でのアクセス
   - パブリックネットワークアクセス無効化
   - Microsoft Foundryから管理可能
-- **初学者向け補足**: Azure OpenAIは、OpenAIのGPTモデルをAzure上で利用できるサービスです。APIキーによる認証とマネージドIDによる認証の両方をサポートしています。
+- **初学者向け補足**: Azure OpenAIは、OpenAIのGPTモデルをAzure上で利用できるサービスです。サービスとしてはAPIキーとマネージドIDの両方をサポートしますが、この教材ではマネージドID（Entra ID）中心で利用します。
 
 #### セキュリティ設定
 - パブリックネットワークアクセス無効化
