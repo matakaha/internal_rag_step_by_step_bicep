@@ -4,8 +4,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.39.26.7824",
-      "templateHash": "9521062245248421498"
+      "version": "0.42.1.51946",
+      "templateHash": "65837923560422738"
     }
   },
   "parameters": {
@@ -96,7 +96,7 @@
         "publicNetworkAccess": "Disabled",
         "networkAcls": {
           "defaultAction": "Deny",
-          "bypass": "AzureServices"
+          "bypass": "None"
         },
         "encryption": {
           "services": {

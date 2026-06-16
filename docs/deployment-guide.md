@@ -652,16 +652,30 @@ az role assignment list `
 VPN接続後、AI Searchのインデックスを作成します。
 
 ```powershell
-# AI Search の管理キーを取得（VPN接続後に実行）
-$SEARCH_ADMIN_KEY = az search admin-key show `
-  --resource-group $RESOURCE_GROUP `
-  --service-name "srch-internal-rag-$ENV_NAME" `
-  --query primaryKey `
+# AADトークンを取得（APIキーは使用しません）
+$SEARCH_TOKEN = az account get-access-token `
+  --resource https://search.azure.com `
+  --query accessToken `
   --output tsv
 
-# インデックス作成スクリプトを実行（アプリケーション側で用意）
-# 例: python create_index.py
+$SEARCH_ENDPOINT = "https://srch-internal-rag-$ENV_NAME.search.windows.net"
+$INDEX_NAME = "docs-index"
+$INDEX_SCHEMA_FILE = ".\\index-schema.json" # 事前に用意したインデックス定義
+
+# インデックスを作成/更新
+Invoke-RestMethod `
+  -Method Put `
+  -Uri "$SEARCH_ENDPOINT/indexes/$INDEX_NAME?api-version=2024-07-01" `
+  -Headers @{
+    Authorization = "Bearer $SEARCH_TOKEN"
+    'Content-Type' = 'application/json'
+  } `
+  -Body (Get-Content $INDEX_SCHEMA_FILE -Raw)
 ```
+
+**注意**:
+- 実行ユーザーまたはマネージドIDに、AI Search への適切な RBAC ロール（例: Search Service Contributor / Search Index Data Contributor）が必要です。
+- `disableLocalAuth: true` の構成では、管理キー/クエリキー経路は利用できません。
 
 ### 4. アプリケーションコードのデプロイ
 
